@@ -115,6 +115,7 @@ button:disabled{opacity:.45;cursor:default}
 .line{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .line input{font:800 16px system-ui,sans-serif;width:130px;padding:9px;border:2px solid #c9d1da;border-radius:10px;text-align:center}
 #code{text-transform:uppercase;letter-spacing:3px}#netMsg{min-height:20px;color:#ffdf3a}
+#randomMatch{background:#fff!important;color:#15151e!important;margin-bottom:10px}
 #lobby{display:none;position:fixed;inset:0;z-index:5;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;color:#fff}
 #lobby .top,#lobby .bottom{pointer-events:auto;background:#15151ee8;border:2px solid #e10600;border-radius:4px 20px 4px 20px;padding:10px 14px;margin:12px;box-sizing:border-box;max-width:96vw;text-align:center}
 #lobby .top{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800}
@@ -162,7 +163,7 @@ body.net.my0 #p2,body.net.my1 #p1{display:none}
 </main>
 </div></div>
 <div id="netModal" class="modal" role="dialog" aria-modal="true" aria-label="멀티 모드"><div><h2>🌐 멀티 모드</h2>
-<button id="randomMatch" class="big">🎲 랜덤매칭</button><button id="create" class="big">방 만들기</button><p>또는 초대코드로 들어가기</p>
+<button id="randomMatch" class="big random">🎲 랜덤매칭</button><button id="create" class="big">🏁 방 만들기</button><p>또는 초대코드로 들어가기</p>
 <div class="line"><input id="code" maxlength="5" placeholder="코드 5자리" autocomplete="off"><button id="join">입장</button></div>
 <p id="netMsg" role="status"></p><button id="netClose">닫기</button></div></div>
 <div id="lobby"><div class="top">초대코드 <strong id="roomCode"></strong><button id="copy">코드 복사</button><button id="leave">나가기</button></div>
