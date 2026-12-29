@@ -1193,6 +1193,19 @@ addEventListener('blur', () => { if (!net.on) return; net.local = {}; myCo(false
 
 /* ── 화면 ── */
 const netMsg = text => { $('netMsg').textContent = text; };
+const netLog = (event, details = {}) => console.info(`[duo-net] ${event}`, details);
+function watchIce(conn) {
+  const inspect = () => {
+    const pc = conn.peerConnection;
+    if (!pc || pc.__duoIceWatched) return;
+    pc.__duoIceWatched = true;
+    netLog('iceConnectionState', {state: pc.iceConnectionState, role: net.host ? 'host' : 'guest'});
+    pc.addEventListener('iceconnectionstatechange', () => netLog('iceConnectionState', {state: pc.iceConnectionState, role: net.host ? 'host' : 'guest'}));
+  };
+  inspect();
+  const timer = setInterval(() => { inspect(); if (conn.peerConnection?.__duoIceWatched) clearInterval(timer); }, 100);
+  setTimeout(() => clearInterval(timer), 10000);
+}
 function openNet() { $('netModal').style.display = 'flex'; netMsg(''); $('multi').blur(); }
 function closeNet() { if (net.on) return; net.peer?.destroy(); net.peer = net.conn = null; $('netModal').style.display = 'none'; $('create').disabled = $('join').disabled = false; }
 function lost(text) { if (net.dead) return; net.dead = true; $('lostText').textContent = text; $('lost').style.display = 'flex'; }
@@ -1205,12 +1218,13 @@ function createRoom(tries = 0) {
   initAudio(); $('create').disabled = $('join').disabled = true; netMsg('방을 만드는 중…');
   const code = Array.from({length: 5}, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
   const peer = net.peer = new Peer(PREFIX + code);
-  peer.on('open', () => { net.on = true; net.host = true; net.code = code; lobby = {hostSeat: 0, prof: [{...mine}, null], ready: [false, false]}; $('netModal').style.display = 'none'; enterLobby(); });
+  peer.on('open', id => { netLog('peer.open', {id, role: 'host'}); net.on = true; net.host = true; net.code = code; lobby = {hostSeat: 0, prof: [{...mine}, null], ready: [false, false]}; $('netModal').style.display = 'none'; enterLobby(); });
   peer.on('connection', conn => {
     if (net.conn) { conn.on('open', () => { conn.send({k: 'full'}); setTimeout(() => conn.close(), 500); }); return; }
-    net.conn = conn; wire(conn);
+    netLog('peer.connection', {peer: conn.peer, role: 'host'}); net.conn = conn; wire(conn);
   });
   peer.on('error', e => {
+    netLog('peer.error', {type: e.type, message: e.message, role: 'host'});
     if (e.type === 'unavailable-id' && tries < 3) { peer.destroy(); return createRoom(tries + 1); }
     if (!net.on) { netMsg('방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.'); $('create').disabled = $('join').disabled = false; }
   });
@@ -1224,13 +1238,19 @@ function joinRoom() {
   const peer = net.peer = new Peer();
   const fail = text => { if (net.on) return; clearTimeout(timer); peer.destroy(); net.conn = null; netMsg(text); $('create').disabled = $('join').disabled = false; };
   const timer = setTimeout(() => fail('연결이 안 돼요. 코드를 확인하거나 다른 인터넷(휴대폰 핫스팟 등)으로 시도해 주세요.'), 15000);
-  peer.on('error', e => fail(e.type === 'peer-unavailable' ? '그 코드의 방이 없어요.' : '연결에 실패했어요.'));
-  peer.on('open', () => {
+  peer.on('error', e => { netLog('peer.error', {type: e.type, message: e.message, role: 'guest'}); fail(e.type === 'peer-unavailable' ? '그 코드의 방이 없어요.' : '연결에 실패했어요.'); });
+  peer.on('open', id => {
+    netLog('peer.open', {id, role: 'guest'});
     const conn = net.conn = peer.connect(PREFIX + code, {reliable: true});
-    conn.on('open', () => { clearTimeout(timer); net.on = true; net.host = false; net.code = code; wire(conn); send({k: 'prof', ...mine}); $('netModal').style.display = 'none'; enterLobby(); });
+    conn.on('open', () => { netLog('conn.open', {peer: conn.peer, role: 'guest'}); clearTimeout(timer); net.on = true; net.host = false; net.code = code; wire(conn); send({k: 'prof', ...mine}); $('netModal').style.display = 'none'; enterLobby(); });
+    conn.on('error', e => netLog('conn.error', {type: e.type, message: e.message, role: 'guest'}));
   });
 }
 function wire(conn) {
+  watchIce(conn);
+  if (conn.open) netLog('conn.open', {peer: conn.peer, role: net.host ? 'host' : 'guest'});
+  conn.on('open', () => netLog('conn.open', {peer: conn.peer, role: net.host ? 'host' : 'guest'}));
+  conn.on('error', e => netLog('conn.error', {type: e.type, message: e.message, role: net.host ? 'host' : 'guest'}));
   const begin = () => {
     net.seen = performance.now();
     clearInterval(net.beat); net.beat = setInterval(() => { send({k: 'ping'}); if (performance.now() - net.seen > 12000) lost('친구의 응답이 없어요.'); }, 1000);
