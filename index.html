@@ -103,6 +103,27 @@ details{margin-top:12px;text-align:left}summary{cursor:pointer;font-weight:800;t
 @keyframes press{to{transform:translateY(4px);border-bottom-width:3px}}
 @media (max-width:760px){.clap{width:44vw;bottom:150px}.clap.c0{left:4vw}.clap.c1{right:4vw}}
 @media (prefers-reduced-motion:reduce){.lights i,.clap kbd{animation:none!important}}
+/* 멀티 모드 */
+#box .btns{grid-template-columns:1fr 1fr 1fr;gap:8px}#box .btns button{font-size:clamp(13px,3.6vw,17px)}
+#box #multi{background:#2456c9;color:#fff}
+.modal{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;background:#000b}
+.modal>div{box-sizing:border-box;width:min(420px,92vw);max-height:90vh;overflow:auto;padding:20px;text-align:center;background:#15151e;color:#fff;border-top:8px solid #e10600;border-radius:4px 24px 4px 24px}
+.modal h2{margin:0 0 12px;font-style:italic}
+.modal button,#lobby button{font:800 15px system-ui,sans-serif;padding:10px 16px;border:0;border-radius:10px;background:#fff;color:#15151e;cursor:pointer}
+.modal button.big,#join{background:#e10600;color:#fff}.modal button.big{width:100%;font-size:19px}
+button:disabled{opacity:.45;cursor:default}
+.line{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.line input{font:800 16px system-ui,sans-serif;width:130px;padding:9px;border:2px solid #c9d1da;border-radius:10px;text-align:center}
+#code{text-transform:uppercase;letter-spacing:3px}#netMsg{min-height:20px;color:#ffdf3a}
+#lobby{display:none;position:fixed;inset:0;z-index:5;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;color:#fff}
+#lobby .top,#lobby .bottom{pointer-events:auto;background:#15151ee8;border:2px solid #e10600;border-radius:4px 20px 4px 20px;padding:10px 14px;margin:12px;box-sizing:border-box;max-width:96vw;text-align:center}
+#lobby .top{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800}
+#roomCode{font-size:28px;letter-spacing:5px;color:#ffdf3a;user-select:text}
+#seats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.seat{display:flex;flex-direction:column;gap:2px;padding:6px 12px;background:#262633;border-top:5px solid #ff6b6b;border-radius:4px 4px 12px 4px;min-width:150px}
+.seat.s1{border-color:#4dabf7}.seat.me{outline:3px solid #ffdf3a}.seat span{font-size:17px;font-weight:900}.seat small{color:#b9b9c6}
+#lobby #ready{margin-top:8px;width:100%;font-size:20px;background:#e10600;color:#fff}#lobby #ready.on{background:#22c55e}
+body.net.my0 #p2,body.net.my1 #p1{display:none}
 </style>
 </head>
 <body>
@@ -132,18 +153,30 @@ details{margin-top:12px;text-align:left}summary{cursor:pointer;font-weight:800;t
 <section class="d2"><h4><span class="n1">2P</span></h4><p>엑셀 · 브레이크</p><div><kbd>↑</kbd><kbd>↓</kbd></div><p>협동 키</p><div><kbd class="wide">ENTER ↵</kbd></div></section>
 </div>
 <details><summary>레이스 가이드</summary>
-<h3>역할 교환 중</h3><ul><li>1P: 페달 W 엑셀 · S 브레이크</li><li>2P: 핸들 ← 왼쪽 · → 오른쪽</li></ul>
+<h3>멀티 모드 (컴퓨터 2대)</h3><ul><li>각자 WASD·방향키 아무거나, 협동 키는 Space·Enter 아무거나</li></ul>
+<h3>역할 교환 중 (한 컴퓨터)</h3><ul><li>1P: 페달 W 엑셀 · S 브레이크</li><li>2P: 핸들 ← 왼쪽 · → 오른쪽</li></ul>
 <h3>둘이 함께</h3><ul><li>👏 차단기: 동시에 한 번</li><li>🚪 셔터: 둘 다 꾹 (60%면 통과)</li><li>🟤 진흙탕: 번갈아 누르기</li><li>🎯 타이밍 막대: 각자 초록 칸에서</li></ul>
 <h3>아이템</h3><ul><li>☕ 3초 단축 · ⛑ 장애물 한 번 막기 · 🛢 부스터</li><li>🔄 역할 교환 · 🍌 핸들·페달 반대</li></ul>
 <h3>조심</h3><ul><li>🚚 트럭: 조금 뒤로</li><li>🚧 공사장 · 🌊 다리 · 🚶 사람 (+3초)</li><li>🐦 새 떼 · 🛞 타이어 · M 음소거</li></ul></details></div>
-<div class="btns"><button id="go">🏁 시작</button><button id="rankBtn">🏆 랭킹</button></div>
+<div class="btns"><button id="go">🖥 한 컴퓨터</button><button id="multi">🌐 멀티 모드</button><button id="rankBtn">🏆 랭킹</button></div>
 </main>
 </div></div>
+<div id="netModal" class="modal" role="dialog" aria-modal="true" aria-label="멀티 모드"><div><h2>🌐 멀티 모드</h2>
+<button id="create" class="big">방 만들기</button><p>또는 초대코드로 들어가기</p>
+<div class="line"><input id="code" maxlength="5" placeholder="코드 5자리" autocomplete="off"><button id="join">입장</button></div>
+<p id="netMsg" role="status"></p><button id="netClose">닫기</button></div></div>
+<div id="lobby"><div class="top">초대코드 <strong id="roomCode"></strong><button id="copy">코드 복사</button><button id="leave">나가기</button></div>
+<div class="bottom"><div id="seats"></div>
+<div class="line"><input id="myName" maxlength="10" placeholder="내 이름"><button id="myColor">🎨 내 색 바꾸기</button><button id="swap">⇄ 자리 바꾸기</button></div>
+<button id="ready">준비 완료</button></div></div>
+<div id="lost" class="modal"><div><h2>연결 종료</h2><p id="lostText"></p><button id="lostBtn" class="big">처음으로</button></div></div>
 <div id="rankModal" role="dialog" aria-modal="true" aria-label="랭킹"><div><h2>🏆 랭킹</h2><div id="ranks"></div><button id="rankClose">닫기</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const HALF = 7, SPACE = 0.86268;
+const net = {on: false, host: false, peer: null, conn: null, local: {}, remote: {}, co: false};
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fd3f4);
 scene.fog = new THREE.Fog(0x8fd3f4, 90, 260);
@@ -616,7 +649,7 @@ function effects(dt) {
 const bars = [235, 535, 1010].map(i => { i = Math.round(i * 1.35); const g = onTrack(i);
   for (const x of [-HALF, HALF]) mesh(boxG(.5, 5, .5), 0x2b3a55, x, 2.5, 0, g);
   mesh(boxG(HALF * 2, .5, .3), 0x22c55e, 0, 5, 0, g); return {i, bar: true, ok: [false, false], wait: 0, done: false}; });
-const swing = n => 1 - Math.abs((clock * (n ? .75 : .6) + n * .5) % 2 - 1);
+const swing = (n, c = clock) => 1 - Math.abs((c * (n ? .75 : .6) + n * .5) % 2 - 1);
 /* 치인 트럭보다 조금 뒤, 다른 장애물이 없는 곳 */
 function backPoint(truck) {
   const busy = [...movers, ...gates, ...crowds, ...claps, ...shutters, ...muds, ...bars].map(o => o.i).concat(CLIFFS);
@@ -638,11 +671,11 @@ const shutters = [492, 1080].map(i => { const g = onTrack(i), door = new THREE.G
 const muds = [384, 932].map(i => { const g = onTrack(i); mesh(boxG(HALF * 2, .05, 5), 0x7a5230, 0, .06, 0, g); return {i, n: 0, last: -1, done: false}; });
 let stuckIn = null;
 const shutterAhead = () => shutters.find(c => !c.open && idx > c.i - 35 && idx <= c.i);
-function push(n) {
+function push(n, when) {
   const m = stuckIn; if (!m) return;
   if (m.bar) {
     if (m.ok[n] || m.wait > clock) return;
-    if (Math.abs(swing(n) - .5) <= .12) { m.ok[n] = true; tune([880, 1320]); } else { m.ok = [false, false]; m.wait = clock + .7; sfx.boing(); toast('삑! 둘 다 다시', .7); }
+    if (Math.abs(swing(n, when) - .5) <= .12) { m.ok[n] = true; tune([880, 1320]); } else { m.ok = [false, false]; m.wait = clock + .7; sfx.boing(); toast('삑! 둘 다 다시', .7); }
     if (m.ok[0] && m.ok[1]) { m.done = true; stuckIn = null; v = 12; toast('완벽한 호흡!'); }
     return;
   }
@@ -651,19 +684,19 @@ function push(n) {
   if (m.n >= 10) { m.done = true; stuckIn = null; v = 12; toast('영차! 탈출!'); }
 }
 function release(n) { hold[n] = false; }
-function clap(n) {
+function clap(n, when) {
   if (state !== 'play' || fallT > 0) return;
-  hold[n] = true; push(n);
+  hold[n] = true; push(n, when);
   const c = gateAhead(); if (!c || c.at[n] > 0) return;
   c.at[n] = clock;
   if (c.at[1 - n] > 0) { c.open = true; tune([660, 990]); toast('👏 짝! 열렸다'); }
 }
-addEventListener('keydown', e => { const n = e.code === 'Space' ? 0 : e.code === 'Enter' ? 1 : -1; if (n < 0 || state !== 'play') return; e.preventDefault(); if (!e.repeat) clap(n); });
-addEventListener('keyup', e => { if (e.code === 'Space') release(0); if (e.code === 'Enter') release(1); });
-addEventListener('blur', () => { release(0); release(1); });
+addEventListener('keydown', e => { const n = e.code === 'Space' ? 0 : e.code === 'Enter' ? 1 : -1; if (n < 0 || state !== 'play') return; e.preventDefault(); if (!e.repeat) net.on ? myCo(true) : clap(n); });
+addEventListener('keyup', e => { if (e.code !== 'Space' && e.code !== 'Enter') return; if (net.on) myCo(false); else release(e.code === 'Space' ? 0 : 1); });
+addEventListener('blur', () => { if (!net.on) { release(0); release(1); } });
 document.querySelectorAll('.clap').forEach((b, n) => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); clap(n); });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => release(n));
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (!net.on) clap(n); else if (n === mySeat()) myCo(true); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { if (!net.on) release(n); else if (n === mySeat()) myCo(false); });
 });
 function events(dt, along, across) {
   for (const b of bars) if (!b.done && Math.abs(idx - b.i) < 12 && Math.abs(along(b.i)) < 2.5) { stuckIn = b; v = 0; tune([660, 880]); return true; }
@@ -676,7 +709,7 @@ function events(dt, along, across) {
   for (const m of muds) if (!m.done && Math.abs(idx - m.i) < 12 && Math.abs(along(m.i)) < 2.5) { stuckIn = m; v = 0; sfx.splat(); return true; }
   for (const c of claps) if (!c.open) {
     const first = Math.max(...c.at);
-    if (first > 0 && Math.min(...c.at) < 0 && clock - first > .3) { smack(c); return true; }
+    if (first > 0 && Math.min(...c.at) < 0 && clock - first > (net.on ? .8 : .3)) { smack(c); return true; }
     if (Math.abs(idx - c.i) < 12 && Math.abs(along(c.i)) < 2) { smack(c); return true; }
   }
 }
@@ -712,7 +745,7 @@ function eventReset() {
 const keys = {};
 let splatT = 0, swapT = 0, revT = 0, boostT = 0, shield = false, fallT = 0, safeT = 0, toastT = 0, clock = 0, falls = 0;
 const used = /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/;
-function set(code, down) { keys[code] = down; }
+function set(code, down) { if (net.on) net.local[code] = down; else keys[code] = down; }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.code === 'KeyM' && !e.repeat) toggleMute(); if (used.test(e.code)) { e.preventDefault(); set(e.code, true); } });
 addEventListener('keyup', e => { if (used.test(e.code)) set(e.code, false); });
 addEventListener('blur', () => Object.keys(keys).forEach(k => set(k, false)));
@@ -848,13 +881,13 @@ function start() {
   setNames(); if (!names[0] || !names[1]) { (names[0] ? $('nb') : $('na')).focus(); $('race').textContent = '이름을 먼저 적어 주세요'; return; }
   try { localStorage.setItem('duo-names', JSON.stringify(names)); } catch (e) {}
   document.activeElement.blur(); initAudio(); reset(); avatars(); cheerT = 0; $('count').textContent = ''; state = 'count'; count = 3; $('pick').style.display = 'none'; document.body.className = ''; $('race').textContent = '레이스 시작!'; }
-$('go').onclick = openPick; $('race').onclick = start;
+$('go').onclick = () => !net.on ? openPick() : net.host ? backToLobby() : send({k: 'again'}); $('race').onclick = start;
 document.querySelectorAll('.paint').forEach((b, n) => b.addEventListener('click', e => { e.preventDefault(); recolor(n); b.blur(); }));
 const ray = new THREE.Raycaster();
 renderer.domElement.addEventListener('pointerdown', e => {
   if (state !== 'pick') return;
   ray.setFromCamera({x: e.clientX / innerWidth * 2 - 1, y: 1 - e.clientY / innerHeight * 2}, camera);
-  const n = riders.findIndex(r => ray.intersectObject(r.g, true).length); if (n >= 0) recolor(n);
+  const n = riders.findIndex(r => ray.intersectObject(r.g, true).length); if (n < 0) return; if (!net.on) recolor(n); else if (n === mySeat()) cycleColor();
 });
 /* 랭킹: 가능하면 페이지 공용 저장소, 아니면 이 브라우저 */
 /* 공용 랭킹: Firebase Realtime Database 주소를 따옴표 안에 넣으면 모두가 같은 랭킹을 봅니다. 비워 두면 이 브라우저에만 저장 */
@@ -900,14 +933,15 @@ if (muted) $('mute').textContent = '🔇';
 let names = ['', ''];
 try { const saved = JSON.parse(localStorage.getItem('duo-names')); if (saved) { $('na').value = saved[0]; $('nb').value = saved[1]; } } catch (e) {}
 $('na').oninput = $('nb').oninput = setNames;
-async function register(ms) {
+async function register(ms, given) {
   const [a, b] = names, note = $('note');
-  const rec = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), a, b, ms, at: Date.now()};
+  const rec = given || {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), a, b, ms, at: Date.now()};
   note.textContent = '기록하는 중…';
   memRecords = localRecords().concat(rec).sort((p, q) => p.ms - q.ms).slice(0, 50);
   const keep = () => { try { localStorage.setItem('duo-ranks-v6', JSON.stringify(memRecords)); } catch (e) {} };
   keep();   /* 인터넷이 느려도 먼저 저장 */
-  if (DB_URL) try { await request(dbPath(`/records/${rec.id}.json`), {method: 'PUT', body: JSON.stringify({a, b, ms, at: rec.at})}); rec.shared = true; keep(); } catch (e) {}
+  if (DB_URL && !given) try { await request(dbPath(`/records/${rec.id}.json`), {method: 'PUT', body: JSON.stringify({a, b, ms, at: rec.at})}); rec.shared = true; keep(); } catch (e) {}
+  if (net.on && net.host) send({k: 'ranked', rec});
   const data = await loadRanks(), rank = data.list.findIndex(r => r.id === rec.id) + 1;
   note.textContent = '';
   drawRanks(note, data, 5, rec.id);
@@ -989,8 +1023,10 @@ function finish() {
   $('msg').innerHTML = `<p>🏁 완주 성공!</p><p id="who" style="font-weight:800"></p><p style="font-size:34px;font-weight:900;margin:4px">${t.toFixed(2)}초</p><p>트럭에 치인 횟수 ${falls}번</p><div id="note"></div>`;
   $('box').scrollTop = 0;
   $('who').textContent = names.join(' · ');
-  register(ms);
-  $('go').textContent = '🔁 다시 플레이'; cheerT = 3.5; confetti(); clearFx(); shield = false;
+  if (net.on && net.host) { flushFx(); send({k: 'finish', t, falls}); rec = false; }
+  if (!net.on || net.host) register(ms); else $('note').textContent = '기록하는 중…';
+  if (net.on) $('multi').textContent = '🚪 나가기';
+  $('go').textContent = net.on ? '🔁 대기실' : '🔁 다시 플레이'; cheerT = 3.5; confetti(); clearFx(); shield = false;
   const shot = document.createElement('button'); shot.className = 'snap'; shot.textContent = '📸 인증샷 찍기'; shot.onclick = () => snap(ms, record); $('msg').appendChild(shot);
 }
 function toStart(truck) {
@@ -1078,11 +1114,13 @@ let fallBack = 0;
 let last = performance.now(), acc = 0, roll = 0;
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (state === 'count') {
+  if (net.on && net.host) { applySeat(mySeat(), myInput()); applySeat(1 - mySeat(), net.remote); }
+  if (net.on && !net.host) guestSync(dt);
+  else if (state === 'count') {
     count -= dt; $('count').textContent = Math.ceil(count) || '';
     if (count <= 0) { state = 'play'; $('count').textContent = 'GO!'; setTimeout(() => { if (state === 'play') $('count').textContent = ''; }, 700); }
   }
-  if (state === 'play') { acc += dt; while (acc >= 1 / 60 && state === 'play') { t += 1 / 60; step(1 / 60); acc -= 1 / 60; } } else acc = 0;
+  if (state === 'play' && !(net.on && !net.host)) { acc += dt; recording(() => { while (acc >= 1 / 60 && state === 'play') { t += 1 / 60; step(1 / 60); acc -= 1 / 60; } }); } else acc = 0;
   if (state === 'done') v = Math.max(0, v - 16 * dt);
   clock += dt;
   cliffs.forEach(updateCliff); crowds.forEach(c => updateCrowd(c, dt));
@@ -1119,9 +1157,208 @@ function frame(now) {
     cheerT -= dt; $('toast').textContent = '와아~ 🎉'; toastT = .1; $('toast').style.top = '14%';
     if (cheerT <= 0) { $('toast').style.top = ''; $('menu').style.display = 'flex'; }
   }
+  hostSend();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
+/* ───── 멀티 모드: 방장(1PC)이 게임을 계산하고, 친구(2PC)는 입력을 보내고 화면 상태를 받는다 ───── */
+const PREFIX = 'duoracing-v1-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let mine = {name: '', color: 0};
+try { const m = JSON.parse(localStorage.getItem('duo-mine')); if (m) mine = {name: String(m.name || '').slice(0, 10), color: m.color % COLORS.length || 0}; } catch (e) {}
+let lobby = {hostSeat: 0, prof: [null, null], ready: [false, false]};   /* prof, ready: [방장, 친구] */
+const me = () => net.host ? 0 : 1;
+const mySeat = () => net.host ? lobby.hostSeat : 1 - lobby.hostSeat;
+const send = msg => { if (net.conn?.open) net.conn.send(msg); };
+
+/* 방장에게서 난 효과음·글자를 친구 화면에서도 똑같이 */
+let rec = false, depth = 0, outFx = [];
+const wrap = (name, fn) => (...a) => { if (rec && !depth) outFx.push([name, a]); depth++; try { return fn(...a); } finally { depth--; } };
+toast = wrap('toast', toast); burst = wrap('burst', burst); pickup = wrap('pickup', pickup); tune = wrap('tune', tune); scream = wrap('scream', scream);
+for (const k in sfx) sfx[k] = wrap('sfx.' + k, sfx[k].bind(sfx));
+const FX = () => ({toast, burst, pickup, tune, scream});
+function recording(fn) { const before = rec; rec = net.on && net.host; try { fn(); } finally { rec = before; flushFx(); } }
+function flushFx() { if (outFx.length) { send({k: 'fx', list: outFx}); outFx = []; } }
+
+/* 내 입력: WASD·방향키 어느 쪽이든, 협동 키는 Space·Enter 어느 쪽이든 */
+const myInput = () => { const k = net.local; return {l: !!(k.KeyA || k.ArrowLeft), r: !!(k.KeyD || k.ArrowRight), u: !!(k.KeyW || k.ArrowUp), d: !!(k.KeyS || k.ArrowDown)}; };
+function applySeat(n, i) { const p = P[n]; keys[p.steer[0][0]] = i.l; keys[p.steer[1][0]] = i.r; keys[p.pedal[1][0]] = i.u; keys[p.pedal[0][0]] = i.d; }
+function myCo(down) {
+  if (down === net.co) return;
+  if (down && state !== 'play') return;
+  net.co = down;
+  if (!net.host) return send({k: 'co', down, c: clock});
+  recording(() => down ? clap(mySeat()) : release(mySeat()));
+}
+addEventListener('blur', () => { if (!net.on) return; net.local = {}; myCo(false); });
+
+/* ── 화면 ── */
+const netMsg = text => { $('netMsg').textContent = text; };
+function openNet() { $('netModal').style.display = 'flex'; netMsg(''); $('multi').blur(); }
+function closeNet() { if (net.on) return; net.peer?.destroy(); net.peer = net.conn = null; $('netModal').style.display = 'none'; $('create').disabled = $('join').disabled = false; }
+function lost(text) { if (net.dead) return; net.dead = true; $('lostText').textContent = text; $('lost').style.display = 'flex'; }
+function ready4net() {
+  if (window.Peer) return true;
+  netMsg('연결 도구를 불러오지 못했어요. 인터넷 확인 후 새로고침해 주세요.'); return false;
+}
+function createRoom(tries = 0) {
+  if (!ready4net()) return;
+  initAudio(); $('create').disabled = $('join').disabled = true; netMsg('방을 만드는 중…');
+  const code = Array.from({length: 5}, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
+  const peer = net.peer = new Peer(PREFIX + code);
+  peer.on('open', () => { net.on = true; net.host = true; net.code = code; lobby = {hostSeat: 0, prof: [{...mine}, null], ready: [false, false]}; $('netModal').style.display = 'none'; enterLobby(); });
+  peer.on('connection', conn => {
+    if (net.conn) { conn.on('open', () => { conn.send({k: 'full'}); setTimeout(() => conn.close(), 500); }); return; }
+    net.conn = conn; wire(conn);
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id' && tries < 3) { peer.destroy(); return createRoom(tries + 1); }
+    if (!net.on) { netMsg('방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.'); $('create').disabled = $('join').disabled = false; }
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+}
+function joinRoom() {
+  const code = $('code').value.trim().toUpperCase();
+  if (code.length !== 5) return netMsg('초대코드 5자리를 입력해 주세요.');
+  if (!ready4net()) return;
+  initAudio(); $('create').disabled = $('join').disabled = true; netMsg('연결 중…');
+  const peer = net.peer = new Peer();
+  const fail = text => { if (net.on) return; clearTimeout(timer); peer.destroy(); net.conn = null; netMsg(text); $('create').disabled = $('join').disabled = false; };
+  const timer = setTimeout(() => fail('연결이 안 돼요. 코드를 확인하거나 다른 인터넷(휴대폰 핫스팟 등)으로 시도해 주세요.'), 15000);
+  peer.on('error', e => fail(e.type === 'peer-unavailable' ? '그 코드의 방이 없어요.' : '연결에 실패했어요.'));
+  peer.on('open', () => {
+    const conn = net.conn = peer.connect(PREFIX + code, {reliable: true});
+    conn.on('open', () => { clearTimeout(timer); net.on = true; net.host = false; net.code = code; wire(conn); send({k: 'prof', ...mine}); $('netModal').style.display = 'none'; enterLobby(); });
+  });
+}
+function wire(conn) {
+  const begin = () => {
+    net.seen = performance.now();
+    clearInterval(net.beat); net.beat = setInterval(() => { send({k: 'ping'}); if (performance.now() - net.seen > 12000) lost('친구의 응답이 없어요.'); }, 1000);
+  };
+  if (conn.open) begin(); else conn.on('open', begin);
+  conn.on('data', m => { net.seen = performance.now(); net.host ? fromGuest(m) : fromHost(m); });
+  conn.on('close', () => { clearInterval(net.beat); if (net.full) return; lost('친구와 연결이 끊겼어요.'); });
+}
+function enterLobby() {
+  reset(); state = 'pick'; cheerT = 0; net.co = false; net.local = {};
+  $('menu').style.display = 'none'; $('rankModal').style.display = 'none'; $('lobby').style.display = 'flex';
+  $('count').textContent = ''; $('toast').style.top = ''; document.body.className = 'pick';
+  $('roomCode').textContent = net.code; $('myName').value = (lobby.prof[me()] || mine).name;
+  drawLobby();
+}
+/* 자리 순서(1P, 2P)대로 이름과 색을 반영 */
+function seatLook() {
+  [0, 1].forEach(seat => {
+    const who = seat === lobby.hostSeat ? 0 : 1, p = lobby.prof[who];
+    $(seat ? 'nb' : 'na').value = p?.name || '';
+    if (p) { picks[seat] = p.color; riders[seat].tint.color.setHex(COLORS[p.color]); riders[seat].tint.emissive.setHex(COLORS[p.color]).multiplyScalar(.3); }
+    riders[seat].g.visible = !!p;
+  });
+  setNames();
+}
+function drawLobby() {
+  seatLook();
+  const both = !!lobby.prof[1], seat = mySeat();
+  $('seats').innerHTML = '';
+  [0, 1].forEach(s => {
+    const who = s === lobby.hostSeat ? 0 : 1, p = lobby.prof[who];
+    const card = $('seats').appendChild(document.createElement('div'));
+    card.className = 'seat s' + s + (s === seat ? ' me' : '');
+    for (const [tag, text] of [['b', `${s + 1}P · ${s ? '페달' : '핸들'}`], ['span', p ? (p.name || '이름 입력 중…') + (s === seat ? ' (나)' : '') : '친구를 기다리는 중…'], ['small', `${who ? '2PC' : '1PC · 방장'} · ${lobby.ready[who] ? '✅ 준비 완료' : '준비 전'}`]]) card.appendChild(document.createElement(tag)).textContent = text;
+  });
+  $('swap').disabled = !both;
+  $('ready').textContent = lobby.ready[me()] ? '✅ 준비 완료 (취소)' : '준비 완료';
+  $('ready').classList.toggle('on', lobby.ready[me()]);
+}
+function sync() { drawLobby(); send({k: 'lobby', lobby}); }
+/* 방장만 대기실 상태를 바꾼다. 친구의 요청도 여기로 온다 */
+function act(who, m) {
+  if (state !== 'pick') return;
+  if (m.k === 'prof') { lobby.prof[who] = {name: String(m.name || '').trim().slice(0, 10), color: Math.abs(m.color | 0) % COLORS.length}; }
+  else if (m.k === 'swap' && lobby.prof[1]) { lobby.hostSeat = 1 - lobby.hostSeat; lobby.ready = [false, false]; }
+  else if (m.k === 'ready') lobby.ready[who] = !!m.v && !!lobby.prof[who]?.name;
+  sync();
+  if (lobby.ready[0] && lobby.ready[1]) { send({k: 'start', lobby}); beginRace(); }
+}
+const request2 = m => net.host ? act(0, m) : send(m);
+function saveMine() { try { localStorage.setItem('duo-mine', JSON.stringify(mine)); } catch (e) {} request2({k: 'prof', ...mine}); }
+function cycleColor() { mine.color = (mine.color + 1) % COLORS.length; tune([660, 990]); saveMine(); }
+function beginRace() {
+  seatLook(); initAudio(); reset(); avatars(); cheerT = 0; count = 3; state = 'count'; net.co = false; net.local = {}; net.remote = {}; net.snap = null; net.sent = '';
+  document.activeElement?.blur(); $('lobby').style.display = 'none'; $('menu').style.display = 'none'; $('count').textContent = '';
+  document.body.className = 'net my' + mySeat();
+  document.querySelectorAll('.clap').forEach((b, n) => { b.querySelector('kbd').textContent = '␣ SPACE'; b.querySelector('em').textContent = n === mySeat() ? '내 키 (Enter도 OK)' : '친구 화면에서 누르는 키'; });
+}
+
+/* ── 주고받기 ── */
+function fromGuest(m) {
+  if (m.k === 'in') net.remote = m.i;
+  else if (m.k === 'co') { const seat = 1 - lobby.hostSeat; recording(() => m.down ? clap(seat, Math.min(clock, Math.max(clock - .6, +m.c || clock))) : release(seat)); }
+  else if (m.k === 'again') { if (state === 'done') backToLobby(); }
+  else if (m.k === 'prof' || m.k === 'swap' || m.k === 'ready') act(1, m);
+}
+function backToLobby() { lobby.ready = [false, false]; send({k: 'back', lobby}); enterLobby(); }
+function fromHost(m) {
+  if (m.k === 's') net.snap = {...m.s, got: performance.now()};
+  else if (m.k === 'fx') { for (const [name, a] of m.list) name.startsWith('sfx.') ? sfx[name.slice(4)]() : FX()[name](...a); }
+  else if (m.k === 'lobby') { lobby = m.lobby; if (state === 'pick') drawLobby(); }
+  else if (m.k === 'start') { lobby = m.lobby; beginRace(); }
+  else if (m.k === 'finish') { t = m.t; falls = m.falls; state = 'play'; finish(); }
+  else if (m.k === 'ranked') register(m.rec.ms, m.rec);
+  else if (m.k === 'back') { lobby = m.lobby; enterLobby(); }
+  else if (m.k === 'full') { net.full = true; lost('이미 두 명이 들어간 방이에요.'); }
+}
+function snapshot() {
+  return {x, z, heading, v, steer, idx, t, state, count, swapT, revT, boostT, splatT, shield, fallT, lean, falls, clock,
+    label: $('count').textContent, keys: {...keys}, hold: [...hold],
+    items: items.map(i => i.used), claps: claps.map(c => [c.open, c.at]), shutters: shutters.map(c => [c.open, c.up]),
+    bars: bars.map(b => [b.done, b.ok, b.wait]), muds: muds.map(m => [m.done, m.n, m.last]),
+    stuck: stuckIn ? [stuckIn.bar ? 'b' : 'm', (stuckIn.bar ? bars : muds).indexOf(stuckIn)] : null,
+    fly: crowds.map(c => c.people.map(p => p.fly))};
+}
+function guestSync(dt) {
+  const i = myInput(), key = JSON.stringify(i);
+  if (key !== net.sent) { net.sent = key; send({k: 'in', i}); }
+  const s = net.snap; if (!s) return;
+  if (!s.used) {
+    s.used = true;
+    ({t, count, swapT, revT, boostT, splatT, shield, fallT, lean, falls} = s);
+    if (s.state === 'count' || s.state === 'play') { state = s.state; $('count').textContent = s.label; }
+    Object.assign(keys, s.keys); s.hold.forEach((h, n) => hold[n] = h);
+    items.forEach((it, k) => { it.used = s.items[k]; it.g.visible = !it.used; });
+    claps.forEach((c, k) => [c.open, c.at] = s.claps[k]); shutters.forEach((c, k) => [c.open, c.up] = s.shutters[k]);
+    bars.forEach((b, k) => [b.done, b.ok, b.wait] = s.bars[k]); muds.forEach((m, k) => [m.done, m.n, m.last] = s.muds[k]);
+    stuckIn = s.stuck ? (s.stuck[0] === 'b' ? bars : muds)[s.stuck[1]] : null;
+    crowds.forEach((c, a) => c.people.forEach((p, b) => p.fly = s.fly[a][b]));
+    if (Math.abs(clock - s.clock) > .3) clock = s.clock; else clock += (s.clock - clock) * .2;
+  }
+  /* 받은 위치에서 속도만큼 미리 당겨 부드럽게 */
+  const age = s.state === 'play' ? Math.min(.15, (performance.now() - s.got) / 1000) : 0;
+  const tx = s.x + Math.sin(s.heading) * s.v * age, tz = s.z + Math.cos(s.heading) * s.v * age, k = Math.hypot(tx - x, tz - z) > 8 ? 1 : Math.min(1, 18 * dt);
+  x += (tx - x) * k; z += (tz - z) * k; heading += Math.atan2(Math.sin(s.heading - heading), Math.cos(s.heading - heading)) * k;
+  v = s.v; steer = s.steer; idx = s.idx;
+}
+function hostSend() {
+  if (!net.on || !net.host || state === 'pick' || state === 'menu') return;
+  if ((net.tick = (net.tick || 0) + 1) % 2 === 0) send({k: 's', s: snapshot()});
+}
+
+$('multi').onclick = () => net.on ? location.reload() : openNet();
+$('netClose').onclick = closeNet;
+$('create').onclick = () => createRoom();
+$('join').onclick = joinRoom;
+$('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+$('copy').onclick = () => { navigator.clipboard?.writeText(net.code).then(() => { $('copy').textContent = '복사됨!'; setTimeout(() => $('copy').textContent = '코드 복사', 1200); }, () => {}); $('copy').blur(); };
+$('myName').oninput = () => { mine.name = $('myName').value.trim().slice(0, 10); if (lobby.ready[me()]) request2({k: 'ready', v: false}); saveMine(); };
+$('myColor').onclick = () => { cycleColor(); $('myColor').blur(); };
+$('swap').onclick = () => { request2({k: 'swap'}); $('swap').blur(); };
+$('ready').onclick = () => {
+  $('ready').blur(); initAudio();
+  if (!mine.name) { $('myName').focus(); $('ready').textContent = '이름을 먼저 적어 주세요'; return; }
+  request2({k: 'ready', v: !lobby.ready[me()]});
+};
+$('leave').onclick = $('lostBtn').onclick = () => location.reload();
+
 reset();
 requestAnimationFrame(frame);
 </script>
