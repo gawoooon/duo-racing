@@ -164,6 +164,7 @@ body.net.my0 #p2,body.net.my1 #p1{display:none}
 <div id="netModal" class="modal" role="dialog" aria-modal="true" aria-label="멀티 모드"><div><h2>🌐 멀티 모드</h2>
 <button id="create" class="big">방 만들기</button><p>또는 초대코드로 들어가기</p>
 <div class="line"><input id="code" maxlength="5" placeholder="코드 5자리" autocomplete="off"><button id="join">입장</button></div>
+<p><button id="randomMatch">🎲 랜덤매칭</button></p>
 <p id="netMsg" role="status"></p><button id="netClose">닫기</button></div></div>
 <div id="lobby"><div class="top">초대코드 <strong id="roomCode"></strong><button id="copy">코드 복사</button><button id="leave">나가기</button></div>
 <div class="bottom"><div id="seats"></div>
@@ -1193,6 +1194,32 @@ addEventListener('blur', () => { if (!net.on) return; net.local = {}; myCo(false
 
 /* ── 화면 ── */
 const netMsg = text => { $('netMsg').textContent = text; };
+/* 랜덤매칭: 대기자가 없으면 방을 만들어 코드를 올리고, 있으면 그 코드로 들어간다 */
+let matchId = null, matchTimer = null, matchRun = 0;
+const matchUrl = id => dbPath(`/matchmaking${id ? '/' + id : ''}.json`);
+async function randomMatch() {
+  if (!ready4net()) return;
+  initAudio(); $('create').disabled = $('join').disabled = $('randomMatch').disabled = true;
+  netMsg('상대를 찾는 중…');
+  const run = ++matchRun;
+  try {
+    const queue = await request(matchUrl());
+    if (run !== matchRun) return;   /* 그새 닫기를 누름 */
+    const found = Object.entries(queue || {}).find(([, v]) => v?.code && Date.now() - v.at < 20000);
+    if (!found) return createRoom(0, waitInQueue);
+    await request(matchUrl(found[0]), {method: 'DELETE'});
+    if (run !== matchRun) return;
+    $('code').value = found[1].code; $('randomMatch').disabled = false; joinRoom();
+  } catch (e) { netLog('match.error', {message: e.message}); cancelMatch(); netMsg('랜덤매칭에 실패했어요. Firebase 규칙을 확인해 주세요.'); }
+}
+/* 5초마다 "아직 기다리는 중" 표시. 창을 닫으면 갱신이 멈춰 20초 뒤 무시된다 */
+function waitInQueue(code) {
+  const id = matchId = crypto.randomUUID();
+  const put = () => request(matchUrl(id), {method: 'PUT', body: JSON.stringify({code, at: Date.now()})})
+    .catch(e => { netLog('match.error', {message: e.message}); toast('매칭 등록 실패', 3); });
+  put(); matchTimer = setInterval(put, 5000);
+}
+function cancelMatch() { matchRun++; clearInterval(matchTimer); if (matchId) fetch(matchUrl(matchId), {method: 'DELETE'}).catch(() => {}); matchId = null; $('create').disabled = $('join').disabled = $('randomMatch').disabled = false; }
 const netLog = (event, details = {}) => console.info(`[duo-net] ${event}`, details);
 function watchIce(conn) {
   const inspect = () => {
@@ -1207,26 +1234,26 @@ function watchIce(conn) {
   setTimeout(() => clearInterval(timer), 10000);
 }
 function openNet() { $('netModal').style.display = 'flex'; netMsg(''); $('multi').blur(); }
-function closeNet() { if (net.on) return; net.peer?.destroy(); net.peer = net.conn = null; $('netModal').style.display = 'none'; $('create').disabled = $('join').disabled = false; }
+function closeNet() { if (net.on) return; cancelMatch(); net.peer?.destroy(); net.peer = net.conn = null; $('netModal').style.display = 'none'; $('create').disabled = $('join').disabled = false; }
 function lost(text) { if (net.dead) return; net.dead = true; $('lostText').textContent = text; $('lost').style.display = 'flex'; }
 function ready4net() {
   if (window.Peer) return true;
   netMsg('연결 도구를 불러오지 못했어요. 인터넷 확인 후 새로고침해 주세요.'); return false;
 }
-function createRoom(tries = 0) {
+function createRoom(tries = 0, onOpen) {
   if (!ready4net()) return;
   initAudio(); $('create').disabled = $('join').disabled = true; netMsg('방을 만드는 중…');
   const code = Array.from({length: 5}, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
   const peer = net.peer = new Peer(PREFIX + code);
-  peer.on('open', id => { netLog('peer.open', {id, role: 'host'}); net.on = true; net.host = true; net.code = code; lobby = {hostSeat: 0, prof: [{...mine}, null], ready: [false, false]}; $('netModal').style.display = 'none'; enterLobby(); });
+  peer.on('open', id => { netLog('peer.open', {id, role: 'host'}); net.on = true; net.host = true; net.code = code; lobby = {hostSeat: 0, prof: [{...mine}, null], ready: [false, false]}; $('netModal').style.display = 'none'; enterLobby(); onOpen?.(code); });
   peer.on('connection', conn => {
     if (net.conn) { conn.on('open', () => { conn.send({k: 'full'}); setTimeout(() => conn.close(), 500); }); return; }
-    netLog('peer.connection', {peer: conn.peer, role: 'host'}); net.conn = conn; wire(conn);
+    netLog('peer.connection', {peer: conn.peer, role: 'host'}); net.conn = conn; cancelMatch(); wire(conn);
   });
   peer.on('error', e => {
     netLog('peer.error', {type: e.type, message: e.message, role: 'host'});
-    if (e.type === 'unavailable-id' && tries < 3) { peer.destroy(); return createRoom(tries + 1); }
-    if (!net.on) { netMsg('방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.'); $('create').disabled = $('join').disabled = false; }
+    if (e.type === 'unavailable-id' && tries < 3) { peer.destroy(); return createRoom(tries + 1, onOpen); }
+    if (!net.on) { netMsg('방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.'); $('create').disabled = $('join').disabled = $('randomMatch').disabled = false; }
   });
   peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
 }
@@ -1367,6 +1394,7 @@ $('multi').onclick = () => net.on ? location.reload() : openNet();
 $('netClose').onclick = closeNet;
 $('create').onclick = () => createRoom();
 $('join').onclick = joinRoom;
+$('randomMatch').onclick = randomMatch;
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
 $('copy').onclick = () => { navigator.clipboard?.writeText(net.code).then(() => { $('copy').textContent = '복사됨!'; setTimeout(() => $('copy').textContent = '코드 복사', 1200); }, () => {}); $('copy').blur(); };
 $('myName').oninput = () => { mine.name = $('myName').value.trim().slice(0, 10); if (lobby.ready[me()]) request2({k: 'ready', v: false}); saveMine(); };
