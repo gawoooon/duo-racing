@@ -858,7 +858,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
 });
 /* 랭킹: 가능하면 페이지 공용 저장소, 아니면 이 브라우저 */
 /* 공용 랭킹: Firebase Realtime Database 주소를 따옴표 안에 넣으면 모두가 같은 랭킹을 봅니다. 비워 두면 이 브라우저에만 저장 */
-const DB_URL = '';
+const DB_URL = 'https://duo-racing-default-rtdb.asia-southeast1.firebasedatabase.app/';
 const dbPath = q => DB_URL.replace(/\/+$/, '') + q;
 let memRecords = [];   /* 저장소가 막힌 환경에서도 이번 접속 동안은 유지 */
 const localRecords = () => { try { return JSON.parse(localStorage.getItem('duo-ranks-v6')) || memRecords; } catch (e) { return memRecords; } };
